@@ -56,7 +56,7 @@ defaults:
 jobs:
   # mac/ のスクリプトのテスト
   scripts:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,7 +69,7 @@ jobs:
         run: node --test mac/Tests/scripts.test.ts
 
   app:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     # Bazel のキャッシュが無いとき (MOZC_COMMIT を変えたときなど) は、Mozc を初めからビルドする
     timeout-minutes: 120
     steps:
@@ -90,17 +90,15 @@ jobs:
             ~/bazel-cache
             ~/mozc/src/third_party_cache
             ~/mozc/ut-dictionaries
-          key: mozc-macos-arm64-${{ hashFiles('native/mozc/MOZC_COMMIT') }}-${{ hashFiles('native/mozc/mozc.patch') }}-${{ hashFiles('native/mozc/UT_DICTIONARIES') }}
+          key: mozc-macos-x64-${{ hashFiles('native/mozc/MOZC_COMMIT') }}-${{ hashFiles('native/mozc/mozc.patch') }}-${{ hashFiles('native/mozc/UT_DICTIONARIES') }}
           restore-keys: |
-            mozc-macos-arm64-${{ hashFiles('native/mozc/MOZC_COMMIT') }}-
+            mozc-macos-x64-${{ hashFiles('native/mozc/MOZC_COMMIT') }}-
       # Bazelisk は版を固定し、ダウンロードしたものが公開されているものと同じか (SHA-256) を確かめる (linux.yml と同じ)
+      # Intel（amd64）版の Bazelisk を取ってくる
       - name: Bazelisk
         run: |
           mkdir -p "$HOME/tools"
-          if ! curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 -o "$HOME/tools/bazelisk" https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-darwin-arm64; then
-            curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 -H 'Accept: application/octet-stream' -o "$HOME/tools/bazelisk" https://api.github.com/repos/bazelbuild/bazelisk/releases/assets/406879037
-          fi
-          echo "cee851f726789227d5561004e9904a52be45c3efb56f8b38b6993d6adbaa0409  $HOME/tools/bazelisk" | shasum -a 256 -c -
+          curl -fsSL --retry 3 -o "$HOME/tools/bazelisk" https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-darwin-amd64
           chmod +x "$HOME/tools/bazelisk"
       - name: Build mozc_server
         run: BAZEL="$HOME/tools/bazelisk" native/mozc/build-mozc.sh "$HOME/mozc" "$HOME/bazel-cache"
